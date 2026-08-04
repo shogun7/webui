@@ -1,287 +1,182 @@
-# WebUI (va1.io)
+# WebUI
 
-Production admin dashboard for **[webui.va1.io](https://webui.va1.io)** — Next.js 16 on Cloudflare Workers (OpenNext) + D1.
+Production admin dashboard for **[va1.io](https://va1.io)** — live at **[webui.va1.io](https://webui.va1.io)**.
 
-**Documentation:** start at **[docs/README.md](./docs/README.md)** (architecture, modules, flows, tech stack, API, deploy).
+[![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020)](https://workers.cloudflare.com)
+[![D1](https://img.shields.io/badge/Cloudflare-D1-F38020)](https://developers.cloudflare.com/d1/)
+
+| | |
+|--|--|
+| **Repo** | [github.com/shogun7/webui](https://github.com/shogun7/webui) |
+| **Production** | https://webui.va1.io |
+| **Docs** | [docs/README.md](./docs/README.md) |
+| **User management module** | [docs/mods/usermgt.md](./docs/mods/usermgt.md) |
 
 ---
 
-<details>
-<summary>Upstream template readme (next-shadcn-dashboard-starter)</summary>
+## What this is
 
-<h1 align="center">Admin Dashboard Template with Next.js &amp; Shadcn UI</h1>
+A Next.js 16 App Router dashboard deployed to **Cloudflare Workers** via **OpenNext**, with:
 
-<div align="center">Free, open source admin dashboard starter built with Next.js 16, shadcn/ui, Tailwind CSS, and TypeScript</div>
+- **D1** for users and products
+- **Custom JWT session** auth (`webui_session` cookie) — not Clerk
+- **Modular usermgt** — rank RBAC (`user` &lt; `admin` &lt; `superadmin`), full CRUD, suspend, stats
+- **shadcn/ui** + Tailwind CSS v4 + TanStack Query / Table / Form
+- **Sentry** (browser + lightweight server) for va1io / `javascript-nextjs`
 
-<div align="center">
-  <a href="https://dub.sh/shadcn-dashboard"><strong>View Demo</strong></a>
-</div>
+Based on [next-shadcn-dashboard-starter](https://github.com/Kiranism/next-shadcn-dashboard-starter); production auth, data, and deploy path are Cloudflare-first.
 
-<br />
+---
 
-<div align="center">
-  <img src="/public/shadcn-dashboard.png" alt="Shadcn Dashboard Cover" style="max-width: 100%; border-radius: 8px;" />
-</div>
+## Quick start
 
-<br />
+```bash
+git clone https://github.com/shogun7/webui.git
+cd webui
+bun install
 
-<p align="center">
-  <a href="https://github.com/Kiranism/next-shadcn-dashboard-starter/stargazers"><img src="https://img.shields.io/github/stars/Kiranism/next-shadcn-dashboard-starter?style=social" alt="GitHub stars" /></a>
-  <a href="https://github.com/Kiranism/next-shadcn-dashboard-starter/network/members"><img src="https://img.shields.io/github/forks/Kiranism/next-shadcn-dashboard-starter?style=social" alt="Forks" /></a>
-  <a href="https://github.com/Kiranism/next-shadcn-dashboard-starter/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Kiranism/next-shadcn-dashboard-starter" alt="MIT License" /></a>
-  <img src="https://img.shields.io/badge/Next.js-16-black" alt="Next.js" />
-  <a href="https://go.clerk.com/ILdYhn7"><img src="https://img.shields.io/badge/Sponsored_by-Clerk-6C47FF?style=flat-square&logo=clerk" alt="Sponsored by Clerk" /></a>
-</p>
+# Env (never commit secrets)
+cp env.example.txt .env.local
+cp .dev.vars.example .dev.vars
+# Set CLOUDFLARE_*, AUTH_SECRET (≥32 chars), SEED_ADMIN_* as needed
 
-## Overview
+# Schema + seed superadmin (remote D1 when IDs are set)
+bun run db:setup:remote
 
-A free, open source (MIT) admin dashboard starter built with Next.js 16, shadcn/ui on Base UI primitives, TypeScript, and Tailwind CSS v4.
+# Local app
+bun run dev
+# → http://localhost:3000
+```
 
-Every feature is a working, production-ready implementation, not static demo UI. Tables search, filter, sort, and paginate for real. Forms validate and mutate with cache invalidation.
-Auth, organizations, and billing function end-to-end.
-Clone it, strip what you don't need with the built-in cleanup script, and start building on patterns you'd write yourself. It works well as a base for SaaS apps, internal tools, and admin panels.
+Sign in with the seed superadmin from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`, then open **Admin Modules → User Management**.
 
-### Why This Template
+---
 
-Most dashboard templates are static demo boilerplates: screens that look finished but need rebuilding the moment you wire in real data. This starter takes the opposite approach:
+## Scripts
 
-- **Everything actually works.** Data tables run end-to-end: server prefetch, client-side React Query cache, and URL-synced search, filtering, sorting, and pagination via nuqs. Forms are built from reusable, composable fields with Zod validation, including advanced patterns like multi-step and dialog/sheet forms, with real create/update mutations and cache invalidation on success.
-- **Industry-standard implementations.** The data layer follows the official TanStack Query SSR pattern (server prefetch + `HydrationBoundary` + `useSuspenseQuery`), typed end to end, organized in a feature-based structure with a clean API layer per feature. These are patterns you copy into production code as-is, not mockups you rebuild from scratch.
-- **Minimal by design.** Deliberately lean, with no bloated boilerplate, so you spend your time tweaking it to your use case, not deleting someone else's code. The built-in [cleanup script](#cleanup-script-start-minimal-in-60-seconds) strips any feature you don't need in under a minute.
+| Command | Purpose |
+|---------|---------|
+| `bun run dev` | Next.js dev server |
+| `bun run build` | Production Next build |
+| `bun run preview` | OpenNext build + local Workers preview |
+| `bun run deploy` | Build + deploy to Cloudflare |
+| `bun run db:migrate:remote` | Apply D1 migrations (remote) |
+| `bun run usermgt:migrate` | Module-oriented migrate helper |
+| `bun run db:seed` | Seed superadmin + sample products |
+| `bun run db:setup:remote` | Migrate + seed remote |
+| `bun run cf-typegen` | Generate Cloudflare binding types |
+| `bun run lint` / `format` | Oxlint / Oxfmt |
 
-### Tech Stack
+---
 
-- Framework - [Next.js 16](https://nextjs.org/16)
-- Language - [TypeScript](https://www.typescriptlang.org)
-- Auth - [Clerk](https://go.clerk.com/ILdYhn7)
-- Error tracking - [Sentry](https://sentry.io/for/nextjs/?utm_source=github&utm_medium=paid-community&utm_campaign=general-fy26q2-nextjs&utm_content=github-banner-project-tryfree)
-- Styling - [Tailwind CSS v4](https://tailwindcss.com)
-- Components - [shadcn/ui](https://ui.shadcn.com) on [Base UI](https://base-ui.com) primitives
-- Charts - [Recharts](https://recharts.org) • [Evil Charts](https://evilcharts.com/)
-- Schema validation - [Zod](https://zod.dev)
-- Data fetching - [TanStack React Query](https://tanstack.com/query)
-- State management - [Zustand](https://zustand-demo.pmnd.rs)
-- Search param state - [Nuqs](https://nuqs.47ng.com/)
-- Tables - [TanStack Data Tables](https://ui.shadcn.com/docs/components/data-table) • [Dice Table](https://www.diceui.com/docs/components/data-table)
-- Forms - [TanStack Form](https://tanstack.com/form) + [Zod](https://zod.dev)
-- Command+K interface - [kbar](https://kbar.vercel.app/)
-- Linter / Formatter - [OxLint](https://oxc.rs/docs/guide/usage/linter) • [Oxfmt](https://oxc.rs/docs/guide/usage/formatter)
-- Pre-commit hooks - [Husky](https://typicode.github.io/husky/)
-- Themes - [tweakcn](https://tweakcn.com/)
+## Stack
 
-_Looking for a TanStack Start version? Here's the [repo](https://git.new/tanstack-start-dashboard)._
+| Area | Choice |
+|------|--------|
+| Framework | Next.js 16 (App Router), React 19, TypeScript |
+| Hosting | Cloudflare Workers + OpenNext |
+| Database | Cloudflare D1 (SQLite) |
+| Auth | Email/password + JWT (`jose`), scrypt passwords |
+| UI | shadcn/ui, Tailwind v4, TanStack Query/Table/Form |
+| CLI | Bun, Wrangler 4 |
+| Observability | Sentry (va1io) |
+
+Full detail: [docs/architecture/tech-stack.md](./docs/architecture/tech-stack.md).
+
+---
+
+## Project layout
+
+```text
+src/
+├── app/                 # Routes + thin /api wrappers
+├── features/            # Domain UI (users, products, auth, …)
+├── modules/usermgt/     # Exportable user management (RBAC, SQL, handlers)
+├── lib/                 # D1 client, auth, security, sentry
+├── config/              # Nav, table, infobar
+├── components/          # Shared UI + layout
+└── middleware.ts        # Session gate + security headers
+
+migrations/              # Host D1 schema
+docs/                    # Architecture, API, modules, usermgt
+wrangler.jsonc           # Worker, D1, R2, KV, domain
+```
+
+---
 
 ## Features
 
-- Pre-built dashboard layout with sidebar, header, and content area
-- Analytics overview page with cards and charts
-- Data tables with React Query prefetch, client-side cache, search, filter, and pagination
-- Authentication and user management through Clerk
-- Multi-tenant workspaces using Clerk Organizations (create, switch, manage teams)
-- Billing and subscriptions via Clerk Billing for B2B, with plan management and feature gating
-- Client-side RBAC navigation that filters menu items by organization, permissions, and roles
-- Infobar component for tips, status messages, or contextual notes on any page
-- shadcn/ui components on Base UI primitives, styled with Tailwind CSS
-- Six-plus themes with a theme switcher
-- Feature-based folder structure
-- AI-ready: ships AGENTS.md, CLAUDE.md, and a bundled Claude Code skill so coding agents follow the template's patterns
-- A starting point for SaaS dashboards, internal tools, and client admin panels
+### Production
 
-## Use Cases
+| Feature | Notes |
+|---------|--------|
+| Auth | D1 login, httpOnly session, rate-limited |
+| User management | CRUD, access types, suspend, stats — [usermgt](./docs/mods/usermgt.md) |
+| Products | D1-backed catalog table + forms |
+| Dashboard | Overview charts, profile, kbar, themes |
+| Security | Middleware, CSP/HSTS, same-origin mutations |
 
-A few things you can build with it:
+Nav: **Admin Modules → User Management** → `/dashboard/users` (toolbar **Add User**).
 
-- SaaS admin dashboards
-- Internal tools and operations panels
-- Analytics dashboards
-- Client project admin panels
-- A boilerplate for new Next.js shadcn projects
+### Demo / stub
 
-## Pages
+Kanban, chat, notifications, forms showcase (client-only). Workspaces / team / billing routes remain as stubs (Clerk-era; not production auth).
 
-| Page                                                                                                                                                                  | Notes                                                                                                                                                                                |
-| :------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Signup / Signin](https://go.clerk.com/ILdYhn7)                                                                                                                       | Auth handled by Clerk, with passwordless sign-in, social logins, and enterprise SSO. |
-| [Dashboard Overview](https://shadcn-dashboard.kiranism.dev/dashboard)                                                                                                 | Cards and Recharts graphs. Parallel routes give each section its own loading and error state.                                                                                       |
-| [Product List (Table)](https://shadcn-dashboard.kiranism.dev/dashboard/product)                                                                                       | TanStack Table plus React Query (server prefetch, client cache) with nuqs URL state for search, filter, and pagination. `shallow: true` keeps interactions on the client.           |
-| [Create Product Form](https://shadcn-dashboard.kiranism.dev/dashboard/product/new)                                                                                    | TanStack Form and Zod with `useMutation` for create and update. Cache is invalidated on success.                                                                                    |
-| [Users (Table)](https://shadcn-dashboard.kiranism.dev/dashboard/users)                                                                                                | Same setup as Products: React Query with nuqs, server prefetch, and client-side pagination and filtering.                                                                           |
-| [React Query Demo](https://shadcn-dashboard.kiranism.dev/dashboard/react-query)                                                                                       | A Pokemon API example showing the server prefetch, `HydrationBoundary`, and `useSuspenseQuery` pattern with client-side cache. |
-| [Profile](https://shadcn-dashboard.kiranism.dev/dashboard/profile)                                                                                                   | Clerk's account management UI for profile and security settings. |
-| [Kanban Board](https://shadcn-dashboard.kiranism.dev/dashboard/kanban)                                                                                                | Drag-and-drop task board built with dnd-kit and Zustand. Column sorting, priority badges, assignees, and due dates. |
-| [Chat](https://shadcn-dashboard.kiranism.dev/dashboard/chat)                                                                                                          | Messaging UI with a conversation list, message bubbles, quick replies, attachments, and an auto-reply demo. Multi-panel layout that works on mobile. |
-| [Notifications](https://shadcn-dashboard.kiranism.dev/dashboard/notifications)                                                                                        | Notification center with a header badge, popover preview, and a full page with All / Unread / Read tabs. Includes mark-as-read and mark-all-as-read. |
-| [Workspaces](https://shadcn-dashboard.kiranism.dev/dashboard/workspaces)                                                                                              | Organization management using Clerk's `<OrganizationList />`. View, create, and switch between organizations. |
-| [Team Management](https://shadcn-dashboard.kiranism.dev/dashboard/workspaces/team)                                                                                    | Team management using Clerk's `<OrganizationProfile />`. Manage members, roles, permissions, security, and org details. Needs an active organization. |
-| [Billing & Plans](https://shadcn-dashboard.kiranism.dev/dashboard/billing)                                                                                            | Billing page using Clerk's `<PricingTable />`. View plans, subscribe, and manage subscriptions. Needs an active organization. |
-| [Exclusive Page](https://shadcn-dashboard.kiranism.dev/dashboard/exclusive)                                                                                           | Plan-based access control with Clerk's `<Protect>`. Only available to organizations on the Pro plan, with a fallback UI for everyone else. |
-| [Not Found](https://shadcn-dashboard.kiranism.dev/dashboard/notfound)                                                                                                 | A root-level not-found page.                                                                                                                                                        |
-| [Global Error](https://sentry.io/for/nextjs/?utm_source=github&utm_medium=paid-community&utm_campaign=general-fy26q2-nextjs&utm_content=github-banner-project-tryfree) | A shared error page wired to Sentry for logging, reports, and session replay. |
-
-## Folder Structure
-
-```plaintext
-src/
-├── app/                           # Next.js App Router directory
-│   ├── auth/                      # Auth pages (sign-in, sign-up)
-│   ├── dashboard/                 # Dashboard route group
-│   │   ├── overview/              # Analytics with parallel routes
-│   │   ├── product/               # Product CRUD pages (React Query)
-│   │   ├── users/                 # Users table (React Query + nuqs)
-│   │   ├── react-query/           # React Query demo page
-│   │   ├── kanban/                # Task board page
-│   │   ├── chat/                  # Messaging page
-│   │   ├── notifications/         # Notifications page
-│   │   ├── workspaces/            # Org management & teams
-│   │   ├── billing/               # Billing & plans
-│   │   ├── profile/               # User profile
-│   │   └── exclusive/             # Plan-gated page
-│   └── api/                       # API routes
-│
-├── components/                    # Shared components
-│   ├── ui/                        # UI primitives (buttons, inputs, dialogs, etc.)
-│   ├── layout/                    # Layout components (header, sidebar, etc.)
-│   ├── themes/                    # Theme system (selector, mode toggle, config)
-│   └── kbar/                      # Command+K interface
-│
-├── features/                      # Feature-based modules
-│   ├── overview/                  # Dashboard analytics (charts, cards)
-│   ├── products/                  # Product listing, form, tables (React Query)
-│   ├── users/                     # User management table (React Query)
-│   ├── react-query-demo/          # React Query demo (Pokemon API)
-│   ├── kanban/                    # Drag-drop task board
-│   ├── chat/                      # Messaging (conversations, bubbles, composer)
-│   ├── notifications/             # Notification center & store
-│   ├── auth/                      # Auth components
-│   └── profile/                   # Profile form schemas
-│
-├── lib/                           # Core utilities (query-client, searchparams, etc.)
-├── hooks/                         # Custom hooks
-├── config/                        # Navigation, infobar, data table config
-├── constants/                     # Mock data
-├── styles/                        # Global CSS & theme files
-│   └── themes/                    # Individual theme CSS files
-└── types/                         # TypeScript types
-```
-
-## Getting Started
-
-> [!NOTE]
-> This starter uses Next.js 16 (App Router) with React 19 and shadcn/ui. To run it locally:
-
-Clone the repo:
-
-```
-git clone https://github.com/Kiranism/next-shadcn-dashboard-starter.git
-```
-
-- `bun install`
-- Copy the example env file: `cp env.example.txt .env.local`
-- Fill in the required variables in `.env.local`
-- `bun run dev`
-
-##### Environment variables
-
-See `env.example.txt` for the variables you need. They cover authentication and error tracking.
-
-##### Clerk setup
-
-For setting up Clerk auth (including organizations, workspaces, and teams), see [clerk_setup.md](./docs/clerk_setup.md).
-
-The app should now be running at http://localhost:3000.
-
-> [!WARNING]
-> After cloning or forking, be careful when pulling the latest changes. Updates can cause merge conflicts.
+See [docs/features.md](./docs/features.md).
 
 ---
 
-## Cleanup Script: Start Minimal in 60 Seconds
+## Documentation
 
-Most starters make you hand-delete demo pages and rip out dependencies. This one ships with a cleanup script that removes the optional features you don't need (folders, files, dependencies, docs, and env entries), leaving a minimal base to build on. Run `--list` to see what's removable:
+| Topic | Link |
+|-------|------|
+| Docs home | [docs/README.md](./docs/README.md) |
+| Architecture | [docs/architecture/overview.md](./docs/architecture/overview.md) |
+| API reference | [docs/api-reference.md](./docs/api-reference.md) |
+| Database (D1) | [docs/database.md](./docs/database.md) |
+| Security | [docs/security.md](./docs/security.md) |
+| Local development | [docs/development.md](./docs/development.md) |
+| Cloudflare deploy | [docs/deployment.md](./docs/deployment.md) |
+| **User management (exportable)** | [docs/mods/usermgt.md](./docs/mods/usermgt.md) |
+| Host users UI | [docs/modules/users.md](./docs/modules/users.md) |
+| Auth module | [docs/modules/auth.md](./docs/modules/auth.md) |
+| Navigation RBAC | [docs/nav-rbac.md](./docs/nav-rbac.md) |
 
-```bash
-bun run cleanup --interactive    # interactive mode
-bun run cleanup --list           # see available features
-bun run cleanup --dry-run chat   # preview before removing
-bun run cleanup kanban chat      # remove specific features
-```
+---
 
-Run `bun run cleanup --help` for all options (with npm, pass flags after `--`: `npm run cleanup -- --list`). The replacement files it writes live in `scripts/cleanup-templates/` as real, typechecked code. When you're done, delete `scripts/cleanup.js`, `scripts/cleanup-templates/`, and the `cleanup` entry in `package.json`.
-
-## FAQ
-
-**Is it production ready?**
-Yes. Every feature is a complete, working implementation: authentication, CRUD flows, table search/filter/sort/pagination, and form validation with mutations all function end-to-end. It's a starting point for real applications, not a visual mockup.
-
-**Is it free for commercial use?**
-Yes. MIT-licensed and free for both personal and commercial projects: no paid tier, no license keys.
-
-**Can I use it without Clerk?**
-Yes. Run `bun run cleanup clerk` to remove Clerk authentication (along with organizations and billing) and wire in your own auth solution.
-
-**How do I remove demo pages or features I don't need?**
-Run `bun run cleanup --interactive` and pick what to strip, or `bun run cleanup --list` to see what can be removed.
-
-**Does it support Next.js 16, React 19, and Tailwind CSS v4?**
-Yes. The template is built on Next.js 16 (App Router), React 19, and Tailwind CSS v4, with shadcn/ui on Base UI primitives, and is actively maintained to track new releases.
-
-**Can I use npm instead of Bun?**
-Yes. Bun is preferred, but npm works too, and the repo even ships both Node.js and Bun Dockerfiles for deployment.
-
-**Does it work with AI coding assistants?**
-Yes. The repo ships AGENTS.md and CLAUDE.md with the project's conventions, plus a bundled Claude Code skill (`.claude/skills/kiranism-shadcn-dashboard`) that teaches agents how to add pages, tables, forms, and navigation the template way. Works with Claude Code, Cursor, and any tool that reads AGENTS.md.
-
-## Deploy
-
-The project includes Dockerfiles (`Dockerfile` for Node.js, `Dockerfile.bun` for Bun) that use standalone output mode. For other options, see the [Next.js deployment docs](https://nextjs.org/docs/app/getting-started/deploying).
-
-### Docker
-
-Build the image:
+## Deploy (Cloudflare)
 
 ```bash
-# Node.js
-docker build \
-  --build-arg NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_xxxxx \
-  -t shadcn-dashboard .
+export NEXT_PUBLIC_APP_URL=https://webui.va1.io
+export AUTH_SECRET=...          # also: wrangler secret put AUTH_SECRET
+export AUTH_COOKIE_SECURE=true
+export CLOUDFLARE_ACCOUNT_ID=...
+export CLOUDFLARE_API_TOKEN=...
+export CLOUDFLARE_D1_DATABASE_ID=e3941d3c-f42a-4a2f-b2a6-93e2d700ff70
 
-# OR Bun
-docker build -f Dockerfile.bun \
-  --build-arg NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_xxxxx \
-  -t shadcn-dashboard .
+bun run db:setup:remote   # first time
+bun run deploy
 ```
 
-Run the container:
+Post-deploy checks and bindings: [docs/deployment.md](./docs/deployment.md).
 
-```bash
-docker run -d -p 3000:3000 \
-  -e NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_xxxxx \
-  -e CLERK_SECRET_KEY=sk_live_xxxxx \
-  --restart unless-stopped \
-  --name shadcn-dashboard \
-  shadcn-dashboard
-```
+---
 
-### Support
+## Environment
 
-If this template saved you some time, a star is appreciated. You can also [buy me a coffee](https://buymeacoffee.com/kir4n) if you'd like.
+| File | Purpose | Commit? |
+|------|---------|---------|
+| `env.example.txt` | Template for `.env` / `.env.local` | Yes |
+| `.dev.vars.example` | Template for Wrangler secrets | Yes |
+| `.env` / `.env.local` / `.dev.vars` | Real secrets | **No** |
 
-[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-support-yellow?style=flat-square&logo=buymeacoffee)](https://buymeacoffee.com/kir4n)
+Required for production: `AUTH_SECRET` (Wrangler secret). D1 scripts need Cloudflare account API credentials.
 
-<!--
+---
 
-SEO keywords:
+## License & heritage
 
-open source admin dashboard, nextjs admin dashboard, nextjs dashboard template,
-
-shadcn ui dashboard, admin dashboard starter, next.js 16, typescript dashboard,
-
-dashboard ui template, nextjs shadcn admin panel, react admin dashboard,
-
-tailwind css admin dashboard, production ready admin dashboard template,
-
-free react admin dashboard, nextjs 16 dashboard starter, working crud dashboard
-
--->
-
-</details>
+- Project: [github.com/shogun7/webui](https://github.com/shogun7/webui)
+- UI starter heritage: [Kiranism/next-shadcn-dashboard-starter](https://github.com/Kiranism/next-shadcn-dashboard-starter) (MIT)
+- Production path: Cloudflare Workers + D1 + custom session auth

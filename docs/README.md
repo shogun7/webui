@@ -2,6 +2,12 @@
 
 Admin dashboard for **va1.io**, deployed at [https://webui.va1.io](https://webui.va1.io).
 
+| | |
+|--|--|
+| **Repository** | [github.com/shogun7/webui](https://github.com/shogun7/webui) |
+| **Root README** | [../README.md](../README.md) |
+| **Production** | https://webui.va1.io |
+
 This guide describes architecture, modules, data flow, features, and the tech stack as implemented in this repository.
 
 ## Quick links
@@ -41,6 +47,7 @@ This guide describes architecture, modules, data flow, features, and the tech st
 | Field | Value |
 |-------|--------|
 | App name | `webui` |
+| GitHub | https://github.com/shogun7/webui |
 | Production URL | https://webui.va1.io |
 | Runtime | Cloudflare Workers via OpenNext |
 | Database | Cloudflare D1 (`webui`, binding `DB`) |
@@ -55,7 +62,7 @@ Seed credentials are **environment-driven** (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PAS
 
 | Field | Typical local default |
 |-------|------------------------|
-| Email | `SEED_ADMIN_EMAIL` or `vheragbay@gmail.com` |
+| Email | `SEED_ADMIN_EMAIL` (example local seed may use a project admin email) |
 | Access type | `superadmin` |
 | Password | `SEED_ADMIN_PASSWORD` (set offline) |
 
@@ -98,14 +105,38 @@ docs/
     └── forms-ui.md
 ```
 
+## User management (summary)
+
+| Item | Detail |
+|------|--------|
+| Module code | `src/modules/usermgt/` |
+| Host UI | `src/features/users/` |
+| Dashboard | `/dashboard/users` |
+| Nav | **Admin Modules → User Management** |
+| Add User | Single button in table toolbar |
+| API | `/api/users/**` (list, create, get, update, delete, suspend, stats, access-types) |
+| Full guide | [mods/usermgt.md](./mods/usermgt.md) |
+
 ## Verified production smoke (usermgt)
 
 | Check | Expected |
 |-------|----------|
-| `POST /api/auth/login` | Session cookie + `role: superadmin` |
+| `POST /api/auth/login` | Session cookie + staff access type |
 | `GET /api/users` | Staff list |
 | `POST /api/users` | Create (password required) |
 | `PUT /api/users/:id` | Update + access type |
 | `PATCH /api/users/:id/suspend` | Suspend / unsuspend |
 | `DELETE /api/users/:id` | Hard delete (not self) |
-| `/dashboard/users` | Table + **Add User** (toolbar) |
+| `/dashboard/users` | Table + **Add User** (toolbar only) |
+
+## Contributing / git
+
+```bash
+git clone https://github.com/shogun7/webui.git
+cd webui
+# … edit …
+git add -A && git commit -m "your message"
+git push origin main
+```
+
+Keep secrets out of git (`.env*`, `.dev.vars`). Templates: `env.example.txt`, `.dev.vars.example`.

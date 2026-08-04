@@ -10,15 +10,18 @@
 ## Setup
 
 ```bash
+git clone https://github.com/shogun7/webui.git
 cd webui
 bun install
 
 # Env: copy examples and fill secrets
 cp env.example.txt .env.local
-# Ensure .env has CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN, CLOUDFLARE_D1_DATABASE_ID
+cp .dev.vars.example .dev.vars
+# Ensure CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN, CLOUDFLARE_D1_DATABASE_ID, AUTH_SECRET
 
 # D1 schema + admin seed (remote when IDs present)
-bun run db:setup
+bun run db:setup:remote
+# or local-oriented: bun run db:setup
 
 # Dev server
 bun run dev

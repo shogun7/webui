@@ -4,6 +4,7 @@
 
 | Resource | Name / value |
 |----------|----------------|
+| GitHub | https://github.com/shogun7/webui |
 | Worker | `webui` |
 | URL | https://webui.va1.io |
 | Account | `8a0e2d7d077a3b76d2d4fd49795671aa` |
