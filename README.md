@@ -1,3 +1,14 @@
+# WebUI (va1.io)
+
+Production admin dashboard for **[webui.va1.io](https://webui.va1.io)** — Next.js 16 on Cloudflare Workers (OpenNext) + D1.
+
+**Documentation:** start at **[docs/README.md](./docs/README.md)** (architecture, modules, flows, tech stack, API, deploy).
+
+---
+
+<details>
+<summary>Upstream template readme (next-shadcn-dashboard-starter)</summary>
+
 <h1 align="center">Admin Dashboard Template with Next.js &amp; Shadcn UI</h1>
 
 <div align="center">Free, open source admin dashboard starter built with Next.js 16, shadcn/ui, Tailwind CSS, and TypeScript</div>
@@ -273,3 +284,4 @@ free react admin dashboard, nextjs 16 dashboard starter, working crud dashboard
 
 -->
 
+</details>

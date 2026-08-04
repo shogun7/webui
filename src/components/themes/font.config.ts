@@ -1,121 +1,83 @@
+/**
+ * Load only fonts used by themes (keeps first paint light).
+ * Default theme "vercel" preloads Geist + Geist Mono only.
+ */
 import {
-  Architects_Daughter,
-  DM_Sans,
   Fira_Code,
   Geist,
   Geist_Mono,
-  Google_Sans_Flex,
-  Instrument_Sans,
   Inter,
   JetBrains_Mono,
   Merriweather,
-  Mulish,
-  Playfair_Display,
-  Noto_Sans_Mono,
   Outfit,
-  Source_Code_Pro,
-  Space_Mono
+  Playfair_Display
 } from 'next/font/google';
 
 import { cn } from '@/lib/utils';
 
-const fontSans = Geist({
+const fontGeist = Geist({
   subsets: ['latin'],
-  variable: '--font-sans'
+  variable: '--font-geist-sans',
+  display: 'swap',
+  preload: true
 });
 
-const fontMono = Geist_Mono({
+const fontGeistMono = Geist_Mono({
   subsets: ['latin'],
-  variable: '--font-mono'
-});
-
-const fontGoogleSansFlex = Google_Sans_Flex({
-  subsets: ['latin'],
-  variable: '--font-google-sans-flex'
-});
-
-const fontSourceCodePro = Source_Code_Pro({
-  subsets: ['latin'],
-  variable: '--font-source-code-pro'
-});
-
-const fontInstrument = Instrument_Sans({
-  subsets: ['latin'],
-  variable: '--font-instrument'
-});
-
-const fontNotoMono = Noto_Sans_Mono({
-  subsets: ['latin'],
-  variable: '--font-noto-mono'
-});
-
-const fontMullish = Mulish({
-  subsets: ['latin'],
-  variable: '--font-mullish'
-});
-
-const fontInter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter'
-});
-
-const fontArchitectsDaughter = Architects_Daughter({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-architects-daughter'
-});
-
-const fontDMSans = DM_Sans({
-  subsets: ['latin'],
-  variable: '--font-dm-sans'
-});
-
-const fontFiraCode = Fira_Code({
-  subsets: ['latin'],
-  variable: '--font-fira-code'
+  variable: '--font-geist-mono',
+  display: 'swap',
+  preload: true
 });
 
 const fontOutfit = Outfit({
   subsets: ['latin'],
-  variable: '--font-outfit'
+  variable: '--font-outfit',
+  display: 'swap',
+  preload: false
 });
 
-const fontSpaceMono = Space_Mono({
+const fontInter = Inter({
   subsets: ['latin'],
-  weight: ['400', '700'],
-  variable: '--font-space-mono'
+  variable: '--font-inter',
+  display: 'swap',
+  preload: false
+});
+
+const fontFiraCode = Fira_Code({
+  subsets: ['latin'],
+  variable: '--font-fira-code',
+  display: 'swap',
+  preload: false
 });
 
 const fontJetBrainsMono = JetBrains_Mono({
   subsets: ['latin'],
-  variable: '--font-jetbrains-mono'
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
+  preload: false
 });
 
 const fontMerriweather = Merriweather({
   subsets: ['latin'],
-  weight: ['300', '400', '700'],
-  variable: '--font-merriweather'
+  weight: ['400', '700'],
+  variable: '--font-merriweather',
+  display: 'swap',
+  preload: false
 });
 
 const fontPlayfairDisplay = Playfair_Display({
   subsets: ['latin'],
-  variable: '--font-playfair-display'
+  variable: '--font-playfair-display',
+  display: 'swap',
+  preload: false
 });
 
 export const fontVariables = cn(
-  fontSans.variable,
-  fontMono.variable,
-  fontGoogleSansFlex.variable,
-  fontSourceCodePro.variable,
-  fontInstrument.variable,
-  fontNotoMono.variable,
-  fontMullish.variable,
-  fontInter.variable,
-  fontArchitectsDaughter.variable,
-  fontDMSans.variable,
-  fontFiraCode.variable,
+  fontGeist.variable,
+  fontGeistMono.variable,
   fontOutfit.variable,
-  fontSpaceMono.variable,
+  fontInter.variable,
+  fontFiraCode.variable,
   fontJetBrainsMono.variable,
   fontMerriweather.variable,
   fontPlayfairDisplay.variable

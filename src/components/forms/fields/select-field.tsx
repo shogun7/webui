@@ -25,15 +25,21 @@ interface SelectFieldProps {
   required?: boolean;
   options: Option[];
   placeholder?: string;
+  disabled?: boolean;
+  /** Alias used by some call sites */
+  helperText?: string;
 }
 
 export function SelectField({
   label,
   description,
+  helperText,
   required,
   options,
-  placeholder = 'Select an option'
+  placeholder = 'Select an option',
+  disabled = false
 }: SelectFieldProps) {
+  const hint = description || helperText;
   const field = useFieldContext();
   const isTouched = useStore(field.store, (s) => s.meta.isTouched);
   const isValid = useStore(field.store, (s) => s.meta.isValid);
@@ -49,12 +55,13 @@ export function SelectField({
         <Select
           items={options}
           value={value}
+          disabled={disabled}
           onValueChange={(v) => field.handleChange(v ?? '')}
           onOpenChange={(open) => {
             if (!open) field.handleBlur();
           }}
         >
-          <SelectTrigger id={field.name} aria-invalid={isTouched && !isValid}>
+          <SelectTrigger id={field.name} aria-invalid={isTouched && !isValid} disabled={disabled}>
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent>
@@ -65,7 +72,7 @@ export function SelectField({
             ))}
           </SelectContent>
         </Select>
-        {description && <FieldDescription>{description}</FieldDescription>}
+        {hint && <FieldDescription>{hint}</FieldDescription>}
       </FormField>
       <FormFieldError />
     </FormFieldSet>

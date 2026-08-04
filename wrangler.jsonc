@@ -1,0 +1,64 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "webui",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-06-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "account_id": "8a0e2d7d077a3b76d2d4fd49795671aa",
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "webui"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "webui.va1.io",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+    "NEXT_PUBLIC_APP_URL": "https://webui.va1.io",
+    "AUTH_COOKIE_SECURE": "true",
+    "NEXT_PUBLIC_SENTRY_DISABLED": "false",
+    "NEXT_PUBLIC_SENTRY_DSN": "https://1a086276c4ce984730fd4592c489aaf1@o4511844258217984.ingest.us.sentry.io/4511844261429248",
+    "NEXT_PUBLIC_SENTRY_ORG": "va1io",
+    "NEXT_PUBLIC_SENTRY_PROJECT": "javascript-nextjs",
+    "SENTRY_ORG": "va1io",
+    "SENTRY_PROJECT": "javascript-nextjs",
+    "SENTRY_ENVIRONMENT": "production",
+    "ENABLE_SENTRY_TEST": "false"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "webui",
+      "database_id": "e3941d3c-f42a-4a2f-b2a6-93e2d700ff70",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "WEBUI_CACHE",
+      "id": "d08a08ed097a421f8927392bed464534"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "webui-next-cache"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  }
+}

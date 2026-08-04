@@ -1,17 +1,14 @@
-'use client';
-
 import PageContainer from '@/components/layout/page-container';
-import { OrganizationProfile } from '@clerk/nextjs';
-import { teamInfoContent } from '@/config/infoconfig';
 
-export default function TeamPage() {
+export const metadata = { title: 'Dashboard: Team' };
+
+export default function Page() {
   return (
-    <PageContainer
-      pageTitle='Team Management'
-      pageDescription='Manage your workspace team, members, roles, security and more.'
-      infoContent={teamInfoContent}
-    >
-      <OrganizationProfile />
+    <PageContainer pageTitle='Team' pageDescription='Team management'>
+      <p className='text-muted-foreground text-sm'>
+        Team management requires Clerk Organizations. This deployment uses Cloudflare D1 session
+        auth only.
+      </p>
     </PageContainer>
   );
 }

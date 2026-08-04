@@ -18,8 +18,12 @@ const routeMapping: Record<string, BreadcrumbItem[]> = {
   '/dashboard/product': [
     { title: 'Dashboard', link: '/dashboard' },
     { title: 'Product', link: '/dashboard/product' }
+  ],
+  '/dashboard/users': [
+    { title: 'Dashboard', link: '/dashboard' },
+    { title: 'Admin Modules', link: '/dashboard/users' },
+    { title: 'User Management', link: '/dashboard/users' }
   ]
-  // Add more custom mappings as needed
 };
 
 export function useBreadcrumbs() {

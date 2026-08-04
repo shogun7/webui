@@ -4,11 +4,16 @@ function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 60 * 1000
+        // Avoid refetch storms when switching tabs / remounting
+        staleTime: 60 * 1000,
+        gcTime: 5 * 60 * 1000,
+        refetchOnWindowFocus: false,
+        retry: 1
       },
       dehydrate: {
+        // Only dehydrate successful queries — pending rejects caused SSR noise
         shouldDehydrateQuery: (query) =>
-          defaultShouldDehydrateQuery(query) || query.state.status === 'pending'
+          defaultShouldDehydrateQuery(query) && query.state.status === 'success'
       }
     }
   });
@@ -19,8 +24,9 @@ let browserQueryClient: QueryClient | undefined = undefined;
 export function getQueryClient() {
   if (isServer) {
     return makeQueryClient();
-  } else {
-    if (!browserQueryClient) browserQueryClient = makeQueryClient();
-    return browserQueryClient;
   }
+  if (!browserQueryClient) {
+    browserQueryClient = makeQueryClient();
+  }
+  return browserQueryClient;
 }

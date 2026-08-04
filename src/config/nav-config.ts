@@ -69,14 +69,6 @@ export const navGroups: NavGroup[] = [
         items: []
       },
       {
-        title: 'Users',
-        url: '/dashboard/users',
-        icon: 'teams',
-        shortcut: ['u', 'u'],
-        isActive: false,
-        items: []
-      },
-      {
         title: 'Kanban',
         url: '/dashboard/kanban',
         icon: 'kanban',
@@ -90,6 +82,21 @@ export const navGroups: NavGroup[] = [
         icon: 'chat',
         shortcut: ['c', 'c'],
         isActive: false,
+        items: []
+      }
+    ]
+  },
+  {
+    label: 'Admin Modules',
+    items: [
+      {
+        title: 'User Management',
+        url: '/dashboard/users',
+        icon: 'userPen',
+        shortcut: ['u', 'u'],
+        isActive: true,
+        // Always list for dashboard sessions; API still enforces staff RBAC.
+        // Optional staff-only hide: access: { role: 'admin' }
         items: []
       }
     ]

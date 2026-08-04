@@ -1,6 +1,9 @@
 # Clerk Setup Guide
 
-This guide covers the setup and configuration of Clerk features used in this starter template.
+> **Status: unused in production WebUI.**  
+> Authentication is **D1 + JWT** (`webui_session`), not Clerk. This file is retained only for template heritage and optional future org/billing experiments. See [modules/auth.md](./modules/auth.md) and [security.md](./security.md).
+
+This guide covers the setup and configuration of Clerk features from the original starter template.
 
 ## Clerk Scopes Required
 

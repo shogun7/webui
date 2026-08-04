@@ -1,47 +1,55 @@
-// ============================================================
-// User Service — Data Access Layer
-// ============================================================
-// This is the ONLY file you modify when connecting to your backend.
-// Queries (queries.ts) and components import from here — they never change.
-//
-// Pick your pattern and replace the function bodies below:
-//
-// 1. Server Actions + ORM (Prisma / Drizzle / Supabase)
-//    → Add 'use server' at the top of this file
-//    → Call your ORM directly in each function
-//
-// 2. Route Handlers + ORM
-//    → import { apiClient } from '@/lib/api-client'
-//    → return apiClient<UsersResponse>('/users?...')
-//    → Replace mock calls in route handlers (src/app/api/users/) with ORM
-//
-// 3. BFF — Route Handlers proxy to external backend (Laravel, Go, etc.)
-//    → import { apiClient } from '@/lib/api-client'
-//    → return apiClient<UsersResponse>('/users?...')
-//    → Route handlers proxy requests to your external backend service
-//
-// 4. Direct external API (frontend-only, no Next.js backend)
-//    → const res = await fetch('https://your-api.com/users?...')
-//    → return res.json()
-//
-// Current: Mock (in-memory fake data for demo/prototyping)
-// ============================================================
+// User service — D1 on server, /api routes in the browser
 
-import { fakeUsers } from '@/constants/mock-api-users';
-import type { UserFilters, UsersResponse, UserMutationPayload } from './types';
+import { apiClient } from '@/lib/api-client';
+import type { AccessTypesResponse, UserFilters, UserMutationPayload, UsersResponse } from './types';
+
+function toQuery(filters: UserFilters): string {
+  const params = new URLSearchParams();
+  if (filters.page != null) params.set('page', String(filters.page));
+  if (filters.limit != null) params.set('limit', String(filters.limit));
+  if (filters.roles) params.set('roles', filters.roles);
+  if (filters.status) params.set('status', filters.status);
+  if (filters.search) params.set('search', filters.search);
+  if (filters.sort) params.set('sort', filters.sort);
+  const q = params.toString();
+  return q ? `?${q}` : '';
+}
 
 export async function getUsers(filters: UserFilters): Promise<UsersResponse> {
-  return fakeUsers.getUsers(filters);
+  if (typeof window === 'undefined') {
+    const { listUsers } = await import('@/lib/db/users');
+    return listUsers(filters);
+  }
+  return apiClient<UsersResponse>(`/users${toQuery(filters)}`);
 }
 
 export async function createUser(data: UserMutationPayload) {
-  return fakeUsers.createUser(data);
+  return apiClient('/users', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  });
 }
 
 export async function updateUser(id: number, data: UserMutationPayload) {
-  return fakeUsers.updateUser(id, data);
+  return apiClient(`/users/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data)
+  });
 }
 
 export async function deleteUser(id: number) {
-  return fakeUsers.deleteUser(id);
+  return apiClient(`/users/${id}`, {
+    method: 'DELETE'
+  });
+}
+
+export async function suspendUser(id: number, suspended: boolean) {
+  return apiClient(`/users/${id}/suspend`, {
+    method: 'PATCH',
+    body: JSON.stringify({ suspended })
+  });
+}
+
+export async function getAccessTypes(): Promise<AccessTypesResponse> {
+  return apiClient<AccessTypesResponse>('/users/meta/access-types');
 }

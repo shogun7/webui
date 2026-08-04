@@ -1,23 +1,27 @@
-// This file configures the initialization of Sentry on the client.
-// The added config here will be used whenever a users loads a page in their browser.
-// https://docs.sentry.io/platforms/javascript/guides/nextjs/
-import * as Sentry from '@sentry/nextjs';
+/**
+ * Browser Sentry — deferred so first paint is not blocked by the SDK.
+ */
+import { isSentryEnabled, SENTRY_DSN, sentryEnvironment } from '@/lib/sentry/config';
 
-if (!process.env.NEXT_PUBLIC_SENTRY_DISABLED) {
-  Sentry.init({
-    dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+if (typeof window !== 'undefined' && isSentryEnabled()) {
+  const idle =
+    typeof requestIdleCallback === 'function'
+      ? requestIdleCallback
+      : (cb: () => void) => setTimeout(cb, 1500);
 
-    // Adds request headers and IP for users, for more info visit
-    sendDefaultPii: true,
-
-    // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
-    tracesSampleRate: 1,
-
-    // Setting this option to true will print useful information to the console while you're setting up Sentry.
-    debug: false
+  idle(() => {
+    void import('@sentry/browser').then((Sentry) => {
+      Sentry.init({
+        dsn: SENTRY_DSN,
+        environment: sentryEnvironment(),
+        tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 0.5,
+        sendDefaultPii: false,
+        debug: false
+      });
+    });
   });
 }
 
-// Required by Next.js to instrument router transitions for Sentry tracing.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Sentry SDK v10 typing mismatch
-export const onRouterTransitionStart = (Sentry as any).captureRouterTransitionStart;
+export function onRouterTransitionStart() {
+  // no-op
+}

@@ -7,6 +7,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
 import { getSortingStateParser } from '@/lib/parsers';
 import { usersQueryOptions } from '../../api/queries';
+import { UserFormSheetTrigger } from '../user-form-sheet';
 import { columns } from './columns';
 
 const columnIds = columns.map((c) => c.id).filter(Boolean) as string[];
@@ -17,6 +18,7 @@ export function UsersTable() {
     perPage: parseAsInteger.withDefault(10),
     name: parseAsString,
     role: parseAsString,
+    status: parseAsString,
     sort: getSortingStateParser(columnIds).withDefault([])
   });
 
@@ -25,27 +27,35 @@ export function UsersTable() {
     limit: params.perPage,
     ...(params.name && { search: params.name }),
     ...(params.role && { roles: params.role }),
+    ...(params.status && { status: params.status }),
     ...(params.sort.length > 0 && { sort: JSON.stringify(params.sort) })
   };
 
   const { data } = useSuspenseQuery(usersQueryOptions(filters));
 
-  const pageCount = Math.ceil(data.total_users / params.perPage);
+  const pageCount = Math.max(1, Math.ceil((data.total_users || 0) / params.perPage));
 
   const { table } = useDataTable({
-    data: data.users,
+    data: data.users ?? [],
     columns,
     pageCount,
     shallow: true,
     debounceMs: 500,
+    defaultColumn: {
+      size: 140,
+      minSize: 80,
+      maxSize: 560
+    },
     initialState: {
       columnPinning: { right: ['actions'] }
     }
   });
 
   return (
-    <DataTable table={table}>
-      <DataTableToolbar table={table} />
+    <DataTable table={table} className='min-h-[28rem]'>
+      <DataTableToolbar table={table}>
+        <UserFormSheetTrigger size='sm' label='Add User' />
+      </DataTableToolbar>
     </DataTable>
   );
 }

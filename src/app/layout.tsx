@@ -20,11 +20,10 @@ export const metadata: Metadata = {
     ? { metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL) }
     : {}),
   title: {
-    default: 'Shadcn Dashboard - Next.js Admin Dashboard Template',
-    template: '%s | Shadcn Dashboard'
+    default: 'WebUI — va1.io',
+    template: '%s | WebUI'
   },
-  description:
-    'Free, open source admin dashboard starter built with Next.js 16, shadcn/ui, Tailwind CSS, and TypeScript.'
+  description: 'Admin dashboard for va1.io — Next.js on Cloudflare.'
 };
 
 export const viewport: Viewport = {

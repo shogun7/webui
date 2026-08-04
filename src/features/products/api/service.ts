@@ -1,33 +1,6 @@
-// ============================================================
-// Product Service — Data Access Layer
-// ============================================================
-// This is the ONLY file you modify when connecting to your backend.
-// Queries (queries.ts) and components import from here — they never change.
-//
-// Pick your pattern and replace the function bodies below:
-//
-// 1. Server Actions + ORM (Prisma / Drizzle / Supabase)
-//    → Add 'use server' at the top of this file
-//    → Call your ORM directly in each function
-//
-// 2. Route Handlers + ORM
-//    → import { apiClient } from '@/lib/api-client'
-//    → return apiClient<ProductsResponse>('/products?...')
-//    → Replace mock calls in route handlers (src/app/api/products/) with ORM
-//
-// 3. BFF — Route Handlers proxy to external backend (Laravel, Go, etc.)
-//    → import { apiClient } from '@/lib/api-client'
-//    → return apiClient<ProductsResponse>('/products?...')
-//    → Route handlers proxy requests to your external backend service
-//
-// 4. Direct external API (frontend-only, no Next.js backend)
-//    → const res = await fetch('https://your-api.com/products?...')
-//    → return res.json()
-//
-// Current: Mock (in-memory fake data for demo/prototyping)
-// ============================================================
+// Product service — D1 on server, /api routes in the browser
 
-import { fakeProducts } from '@/constants/mock-api';
+import { apiClient } from '@/lib/api-client';
 import type {
   ProductFilters,
   ProductsResponse,
@@ -35,22 +8,65 @@ import type {
   ProductMutationPayload
 } from './types';
 
+function toQuery(filters: ProductFilters): string {
+  const params = new URLSearchParams();
+  if (filters.page != null) params.set('page', String(filters.page));
+  if (filters.limit != null) params.set('limit', String(filters.limit));
+  if (filters.categories) params.set('categories', filters.categories);
+  if (filters.search) params.set('search', filters.search);
+  if (filters.sort) params.set('sort', filters.sort);
+  const q = params.toString();
+  return q ? `?${q}` : '';
+}
+
 export async function getProducts(filters: ProductFilters): Promise<ProductsResponse> {
-  return fakeProducts.getProducts(filters);
+  if (typeof window === 'undefined') {
+    const { listProducts } = await import('@/lib/db/products');
+    return listProducts(filters);
+  }
+  return apiClient<ProductsResponse>(`/products${toQuery(filters)}`);
 }
 
 export async function getProductById(id: number): Promise<ProductByIdResponse> {
-  return fakeProducts.getProductById(id) as Promise<ProductByIdResponse>;
+  if (typeof window === 'undefined') {
+    const { getProductById: getById } = await import('@/lib/db/products');
+    const data = await getById(id);
+    if (!data.success) {
+      throw new Error(data.message);
+    }
+    return data as ProductByIdResponse;
+  }
+  return apiClient<ProductByIdResponse>(`/products/${id}`);
 }
 
 export async function createProduct(data: ProductMutationPayload) {
-  return fakeProducts.createProduct(data);
+  if (typeof window === 'undefined') {
+    const { createProduct: create } = await import('@/lib/db/products');
+    return create(data);
+  }
+  return apiClient('/products', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  });
 }
 
 export async function updateProduct(id: number, data: ProductMutationPayload) {
-  return fakeProducts.updateProduct(id, data);
+  if (typeof window === 'undefined') {
+    const { updateProduct: update } = await import('@/lib/db/products');
+    return update(id, data);
+  }
+  return apiClient(`/products/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data)
+  });
 }
 
 export async function deleteProduct(id: number) {
-  return fakeProducts.deleteProduct(id);
+  if (typeof window === 'undefined') {
+    const { deleteProduct: remove } = await import('@/lib/db/products');
+    return remove(id);
+  }
+  return apiClient(`/products/${id}`, {
+    method: 'DELETE'
+  });
 }

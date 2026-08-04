@@ -11,6 +11,7 @@ import {
   TableRow
 } from '@/components/ui/table';
 import { getCommonPinningStyles } from '@/lib/data-table';
+import { cn } from '@/lib/utils';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 interface DataTableProps<TData> extends React.ComponentProps<'div'> {
@@ -18,14 +19,20 @@ interface DataTableProps<TData> extends React.ComponentProps<'div'> {
   actionBar?: React.ReactNode;
 }
 
-export function DataTable<TData>({ table, actionBar, children }: DataTableProps<TData>) {
+export function DataTable<TData>({
+  table,
+  actionBar,
+  children,
+  className,
+  ...props
+}: DataTableProps<TData>) {
   return (
-    <div className='flex flex-1 flex-col space-y-4'>
+    <div className={cn('flex flex-1 flex-col space-y-4', className)} {...props}>
       {children}
       <div className='relative flex flex-1'>
         <div className='absolute inset-0 flex overflow-hidden rounded-lg border'>
           <ScrollArea className='h-full w-full'>
-            <Table>
+            <Table className='w-full table-fixed'>
               <TableHeader className='bg-muted sticky top-0 z-10'>
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id}>
@@ -34,7 +41,8 @@ export function DataTable<TData>({ table, actionBar, children }: DataTableProps<
                         key={header.id}
                         colSpan={header.colSpan}
                         style={{
-                          ...getCommonPinningStyles({ column: header.column })
+                          ...getCommonPinningStyles({ column: header.column }),
+                          width: header.getSize()
                         }}
                       >
                         {header.isPlaceholder
@@ -53,7 +61,8 @@ export function DataTable<TData>({ table, actionBar, children }: DataTableProps<
                         <TableCell
                           key={cell.id}
                           style={{
-                            ...getCommonPinningStyles({ column: cell.column })
+                            ...getCommonPinningStyles({ column: cell.column }),
+                            width: cell.column.getSize()
                           }}
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}

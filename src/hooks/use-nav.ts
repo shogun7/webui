@@ -1,180 +1,93 @@
 'use client';
 
 /**
- * Fully client-side hook for filtering navigation items based on RBAC
- *
- * This hook uses Clerk's client-side hooks to check permissions, roles, and organization
- * without any server calls. This is perfect for navigation visibility (UX only).
- *
- * Performance:
- * - All checks are synchronous (no server calls)
- * - Instant filtering
- * - No loading states
- * - No UI flashing
- *
- * Note: For actual security (API routes, server actions), always use server-side checks.
- * This is only for UI visibility.
+ * Client-side nav filtering for D1 session auth (usermgt access types).
+ * Staff (admin / superadmin) see Admin Modules. Visibility is UX only.
  */
 
 import { useMemo } from 'react';
-import { useOrganization, useUser } from '@clerk/nextjs';
+import { useAppAuth } from '@/hooks/use-app-auth';
+import {
+  ACCESS_RANK,
+  canManageUsers,
+  normalizeAccessType,
+  type AccessType
+} from '@/lib/access-types';
 import type { NavItem, NavGroup } from '@/types';
 
-/**
- * Hook to filter navigation items based on RBAC (fully client-side)
- *
- * @param items - Array of navigation items to filter
- * @returns Filtered items
- */
+function roleMeetsRequirement(actorRole: string | undefined, required: string): boolean {
+  if (!actorRole) return false;
+  const actor = normalizeAccessType(actorRole);
+  const need = normalizeAccessType(required);
+  return ACCESS_RANK[actor] >= ACCESS_RANK[need];
+}
+
+function canAccess(item: NavItem, role?: string | null, loading?: boolean): boolean {
+  if (!item.access) return true;
+
+  // Org-gated (Clerk) items are not available in this host
+  if (item.access.requireOrg) return false;
+
+  if (item.access.role) {
+    // While session is loading, keep staff-gated items visible so admins
+    // don't lose the link during /api/auth/me. Pure users lose them after load.
+    if (loading && !role) {
+      return (
+        normalizeAccessType(item.access.role) === 'admin' ||
+        normalizeAccessType(item.access.role) === 'superadmin' ||
+        canManageUsers(item.access.role)
+      );
+    }
+    if (!role) return false;
+
+    // Staff modules: any admin-level requirement is satisfied by admin|superadmin
+    const required = normalizeAccessType(item.access.role);
+    if (required === 'admin' || required === 'superadmin') {
+      return canManageUsers(role) && roleMeetsRequirement(role, required);
+    }
+    return roleMeetsRequirement(role, item.access.role);
+  }
+
+  return true;
+}
+
+function filterItems(items: NavItem[], role?: string | null, loading?: boolean): NavItem[] {
+  return items
+    .filter((item) => canAccess(item, role, loading))
+    .map((item) => {
+      if (!item.items?.length) return item;
+      return { ...item, items: filterItems(item.items, role, loading) };
+    })
+    .filter((item) => {
+      // Drop empty collapsible parents after filtering children
+      if (item.items && item.items.length === 0 && item.url === '#') return false;
+      return true;
+    });
+}
+
 export function useFilteredNavItems(items: NavItem[]) {
-  const { organization, membership } = useOrganization();
-  const { user } = useUser();
-
-  // Memoize context and permissions
-  const accessContext = useMemo(() => {
-    const permissions = membership?.permissions || [];
-    const role = membership?.role;
-
-    return {
-      organization: organization ?? undefined,
-      user: user ?? undefined,
-      permissions: permissions as string[],
-      role: role ?? undefined,
-      hasOrg: !!organization
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- using stable primitives to avoid infinite re-renders from unstable Clerk object refs
-  }, [organization?.id, user?.id, membership?.permissions, membership?.role]);
-
-  // Filter items synchronously (all client-side)
-  const filteredItems = useMemo(() => {
-    return items
-      .filter((item) => {
-        // No access restrictions
-        if (!item.access) {
-          return true;
-        }
-
-        // Check requireOrg
-        if (item.access.requireOrg && !accessContext.hasOrg) {
-          return false;
-        }
-
-        // Check permission
-        if (item.access.permission) {
-          if (!accessContext.hasOrg) {
-            return false;
-          }
-          if (!accessContext.permissions.includes(item.access.permission)) {
-            return false;
-          }
-        }
-
-        // Check role
-        if (item.access.role) {
-          if (!accessContext.hasOrg) {
-            return false;
-          }
-          if (accessContext.role !== item.access.role) {
-            return false;
-          }
-        }
-
-        // Note: Plans and features require server-side checks with Clerk's has() function
-        // For navigation visibility, you can either:
-        // 1. Store plan/feature info in organization metadata (client-accessible)
-        // 2. Use server actions (current approach)
-        // 3. Skip plan/feature checks for navigation (recommended for performance)
-
-        // For now, if plan/feature is specified, we'll need to handle it differently
-        // Most navigation items won't need plan/feature checks anyway
-        if (item.access.plan || item.access.feature) {
-          // Option: Return true and let the page handle it, or use server action
-          // For now, we'll show it (page-level protection should handle it)
-          console.warn(
-            `Plan/feature checks for navigation items require server-side verification. ` +
-              `Item "${item.title}" will be shown, but page-level protection should be implemented.`
-          );
-        }
-
-        return true;
-      })
-      .map((item) => {
-        // Recursively filter child items
-        if (item.items && item.items.length > 0) {
-          const filteredChildren = item.items.filter((childItem) => {
-            // No access restrictions
-            if (!childItem.access) {
-              return true;
-            }
-
-            // Check requireOrg
-            if (childItem.access.requireOrg && !accessContext.hasOrg) {
-              return false;
-            }
-
-            // Check permission
-            if (childItem.access.permission) {
-              if (!accessContext.hasOrg) {
-                return false;
-              }
-              if (!accessContext.permissions.includes(childItem.access.permission)) {
-                return false;
-              }
-            }
-
-            // Check role
-            if (childItem.access.role) {
-              if (!accessContext.hasOrg) {
-                return false;
-              }
-              if (accessContext.role !== childItem.access.role) {
-                return false;
-              }
-            }
-
-            // Plan/feature checks (same warning as above)
-            if (childItem.access.plan || childItem.access.feature) {
-              console.warn(
-                `Plan/feature checks for navigation items require server-side verification. ` +
-                  `Item "${childItem.title}" will be shown, but page-level protection should be implemented.`
-              );
-            }
-
-            return true;
-          });
-
-          return {
-            ...item,
-            items: filteredChildren
-          };
-        }
-
-        return item;
-      });
-  }, [items, accessContext]);
-
-  return filteredItems;
+  const { user, loading } = useAppAuth();
+  return useMemo(() => filterItems(items, user?.role, loading), [items, user?.role, loading]);
 }
 
-/**
- * Hook to filter navigation groups based on RBAC (fully client-side)
- *
- * @param groups - Array of navigation groups to filter
- * @returns Filtered groups (empty groups are removed)
- */
 export function useFilteredNavGroups(groups: NavGroup[]) {
-  const allItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
-  const filteredItems = useFilteredNavItems(allItems);
-
-  return useMemo(() => {
-    const filteredSet = new Set(filteredItems.map((item) => item.title));
-    return groups
-      .map((group) => ({
-        ...group,
-        items: filteredItems.filter((item) =>
-          group.items.some((gi) => gi.title === item.title && filteredSet.has(gi.title))
-        )
-      }))
-      .filter((group) => group.items.length > 0);
-  }, [groups, filteredItems]);
+  const { user, loading } = useAppAuth();
+  return useMemo(
+    () =>
+      groups
+        .map((group) => ({
+          ...group,
+          items: filterItems(group.items, user?.role, loading)
+        }))
+        .filter((group) => group.items.length > 0),
+    [groups, user?.role, loading]
+  );
 }
+
+/** Helper for pages that only staff should reach (UX gate; APIs still enforce). */
+export function isStaffRole(role?: string | null): boolean {
+  if (!role) return false;
+  return canManageUsers(role);
+}
+
+export type { AccessType };

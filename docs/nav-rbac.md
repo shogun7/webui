@@ -1,179 +1,98 @@
-# Simplified Navigation RBAC System
+# Navigation RBAC
 
-## Overview
-
-This document explains the fully client-side RBAC (Role-Based Access Control) system for navigation items.
-
-**Key Insight**: Navigation visibility is UX only, not security. We can check everything client-side using Clerk's hooks!
+Client-side visibility for sidebar and Cmd+K. **UX only — not a security boundary.**  
+APIs and middleware always enforce session + usermgt ranks.
 
 ## Architecture
 
-### Core Files
+### Core files
 
-1. **`src/hooks/use-nav.ts`** - Single hook that handles all filtering logic (fully client-side)
-2. **`src/types/index.ts`** - Type definitions with `access` property
+| File | Role |
+|------|------|
+| `src/config/nav-config.ts` | Nav groups and items |
+| `src/hooks/use-nav.ts` | Filter by session access type |
+| `src/types/index.ts` | `NavItem`, `NavGroup`, `access` |
+| `src/components/layout/app-sidebar.tsx` | Renders filtered groups |
+| `src/components/kbar/index.tsx` | Same filtered groups for command palette |
 
-### Why Client-Side?
+### Session source
 
-- **Navigation visibility is UX only** - Users can't bypass security by seeing/hiding nav items
-- **Clerk provides all data client-side** - `useOrganization()` gives us `membership.permissions` and `membership.role`
-- **Zero server calls** - Instant filtering, no loading states, no UI flashing
-- **Better performance** - No network latency, no async complexity
+`useAppAuth()` → `GET /api/auth/me` → D1 JWT claims (`role` = access type).
 
-**Note**: For actual security (API routes, server actions, page protection), always use server-side checks.
+Access types (from `usermgt`):
 
-## Performance Characteristics
+```text
+user (1)  <  admin (2)  <  superadmin (3)
+```
 
-### All Checks Are Synchronous
+## Access rules (current host)
 
-✅ **requireOrg**: Client-side check using `useOrganization()`  
-✅ **permission**: Client-side check using `membership.permissions` array  
-✅ **role**: Client-side check using `membership.role`  
-⚠️ **plan/feature**: Requires server-side check (see below)
+| `access` field | Behavior |
+|----------------|----------|
+| *(none)* | Always visible when logged into dashboard |
+| `requireOrg: true` | **Always hidden** (Clerk Organizations not enabled) |
+| `role: 'admin'` | Visible if actor rank ≥ admin (`admin` or `superadmin`) |
+| `role: 'superadmin'` | Superadmin only |
+| `role: 'user'` | Any signed-in access type |
 
-### Zero Server Calls
+Staff check uses `ACCESS_RANK` + `canManageUsers` from `@/lib/access-types` (re-export of `modules/usermgt/access`).
 
-- All navigation filtering happens synchronously
-- No loading states
-- No UI flashing
-- Instant results
+While auth is **loading**, staff-gated items may stay visible briefly so admins do not flash-hide; pure `user` roles lose them after `/api/auth/me` resolves.
+
+## Current groups (`nav-config.ts`)
+
+### Overview
+
+- Dashboard → `/dashboard/overview`
+- Workspaces → `/dashboard/workspaces`
+- Teams → `/dashboard/workspaces/team` (`requireOrg` → hidden)
+- Product, Kanban, Chat
+
+### Admin Modules
+
+- **User Management** → `/dashboard/users`  
+  - Icon: `userPen`  
+  - Shortcut: `u` `u`  
+  - No `access` gate on the link itself (always listed for dashboard sessions); page/API enforce staff
+
+### Elements
+
+- Forms (nested), React Query, Icons
+
+### Account
+
+- Profile, Notifications  
+- Billing (`requireOrg` → hidden)  
+- Login
 
 ## Usage
 
-### In `nav-config.ts`
+```ts
+import { navGroups } from '@/config/nav-config';
+import { useFilteredNavGroups } from '@/hooks/use-nav';
 
-```typescript
+const groups = useFilteredNavGroups(navGroups);
+```
+
+```ts
+// Staff-only item example
 {
-  title: 'Teams',
-  url: '/dashboard/workspaces/team',
+  title: 'User Management',
+  url: '/dashboard/users',
   icon: 'userPen',
-  // Simple: requireOrg (client-side check, instant)
-  access: { requireOrg: true }
-}
-
-{
-  title: 'Admin Panel',
-  url: '/dashboard/admin',
-  icon: 'settings',
-  // All client-side checks - instant!
-  access: {
-    requireOrg: true,
-    permission: 'org:admin:manage',  // Client-side from membership.permissions
-    role: 'admin'  // Client-side from membership.role
+  access: { role: 'admin' } // optional; rank ≥ admin
 }
 ```
 
-### In Components
+## Best practices
 
-```typescript
-import { useFilteredNavItems } from '@/hooks/use-nav';
+1. **Never rely on nav hide for security** — protect APIs with `requireSession` + usermgt RBAC.  
+2. Use `requireOrg` only for legacy Clerk stubs you want permanently hidden.  
+3. Prefer `access: { role: 'admin' }` for staff tools when you want pure users not to see links.  
+4. Keep shortcuts unique for kbar.
 
-function MyComponent() {
-  const filteredItems = useFilteredNavItems(navItems);
-  // filteredItems is automatically filtered based on RBAC
-}
-```
+## Related
 
-### Plan/Feature Checks
-
-Plans and features require Clerk's `has()` function which is server-side only. Options:
-
-1. **Store in organization metadata** (recommended for navigation):
-
-   ```typescript
-   // In your organization setup
-   organization.publicMetadata.plan = 'pro';
-
-   // In nav-config.ts
-   access: {
-     requireOrg: true,
-     // Check metadata instead of plan
-   }
-   ```
-
-2. **Show item, protect at page level** (current approach):
-   - Navigation item is shown
-   - Page component checks server-side and redirects/shows error if needed
-
-3. **Use server action** (if you really need it):
-   - Only for navigation items that absolutely need plan/feature checks
-   - Most navigation items won't need this
-
-## Scalability
-
-### Adding New Items
-
-Just add to `nav-config.ts`:
-
-```typescript
-{
-  title: 'New Feature',
-  url: '/dashboard/new',
-  icon: 'star',
-  access: { plan: 'pro' }  // That's it!
-}
-```
-
-The system automatically:
-
-- Filters it in sidebar
-- Filters it in kbar
-- Handles async checks if needed
-- Handles sync checks immediately
-
-### Adding New Access Types
-
-1. Add to `PermissionCheck` interface in `src/app/actions/rbac.ts`
-2. Add check logic in `checkAccess()` function
-3. Update `use-nav.ts` to handle the new type
-
-## Comparison: Before vs After
-
-### Before (Overcomplicated)
-
-- 4 files with complex logic
-- Multiple hooks and utilities
-- Unclear data flow
-- Potential for bugs
-
-### After (Simplified)
-
-- 1 main hook file
-- Clear, linear logic
-- Easy to understand
-- Easy to maintain
-
-## Best Practices
-
-1. **Use `requireOrg: true` for simple cases** - It's instant and requires no server call
-2. **Combine checks when possible** - `{ requireOrg: true, permission: '...' }` is more efficient than separate checks
-3. **Avoid unnecessary checks** - Don't add `access` if the item should always be visible
-
-## Migration from Old System
-
-The old `visible` function still works for backward compatibility:
-
-```typescript
-// Old way (still works)
-visible: (context) => !!context?.organization;
-
-// New way (recommended)
-access: {
-  requireOrg: true;
-}
-```
-
-## Future Improvements
-
-Potential optimizations if needed:
-
-1. Cache permission checks (e.g., React Query)
-2. Prefetch permissions on app load
-3. Optimistic UI updates
-
-But for now, the current implementation is:
-
-- ✅ Simple
-- ✅ Fast
-- ✅ Scalable
-- ✅ Maintainable
+- [mods/usermgt.md](./mods/usermgt.md)  
+- [security.md](./security.md)  
+- [features.md](./features.md)  

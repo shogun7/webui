@@ -1,45 +1,44 @@
-// ============================================================
-// Route Handler — Products (list + create)
-// ============================================================
-// Used with Pattern 2 (Route Handlers + ORM) or Pattern 3 (BFF).
-//
-// Fullstack (ORM): Replace fakeProducts calls with your ORM
-//   const products = await db.query.products.findMany({ ... })
-//
-// BFF (proxy): Replace with fetch to your external backend
-//   const res = await fetch(`${BACKEND_URL}/products?${searchParams}`, {
-//     headers: { Authorization: `Bearer ${token}` }
-//   })
-//   return NextResponse.json(await res.json())
-//
-// Current: Mock (in-memory fake data for demo/prototyping)
-// ============================================================
-
-import { fakeProducts } from '@/constants/mock-api';
+import { isSessionResult, requireSession } from '@/lib/auth/require-session';
+import { createProduct, listProducts } from '@/lib/db/products';
+import { parseJsonBody, productMutationSchema } from '@/lib/security/validate';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
+  const auth = await requireSession(request);
+  if (!isSessionResult(auth)) return auth;
+
   const { searchParams } = request.nextUrl;
-
-  const page = Number(searchParams.get('page') ?? 1);
-  const limit = Number(searchParams.get('limit') ?? 10);
-  const categories = searchParams.get('categories') ?? undefined;
-  const search = searchParams.get('search') ?? undefined;
-  const sort = searchParams.get('sort') ?? undefined;
-
-  const data = await fakeProducts.getProducts({
-    page,
-    limit,
-    categories,
-    search,
-    sort
+  const data = await listProducts({
+    page: Number(searchParams.get('page') ?? 1),
+    limit: Number(searchParams.get('limit') ?? 10),
+    categories: searchParams.get('categories') ?? undefined,
+    search: searchParams.get('search') ?? undefined,
+    sort: searchParams.get('sort') ?? undefined
   });
 
   return NextResponse.json(data);
 }
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const data = await fakeProducts.createProduct(body);
+  const auth = await requireSession(request);
+  if (!isSessionResult(auth)) return auth;
+
+  let raw: unknown;
+  try {
+    raw = await request.json();
+  } catch {
+    return NextResponse.json({ success: false, message: 'Invalid JSON body' }, { status: 400 });
+  }
+
+  const parsed = parseJsonBody(productMutationSchema, raw);
+  if (!parsed.ok) {
+    return NextResponse.json({ success: false, message: parsed.message }, { status: 400 });
+  }
+
+  const payload = {
+    ...parsed.data,
+    photo_url: parsed.data.photo_url || undefined
+  };
+  const data = await createProduct(payload);
   return NextResponse.json(data, { status: 201 });
 }

@@ -1,4 +1,4 @@
-export type { Product } from '@/constants/mock-api';
+export type { Product, ProductMutationPayload } from '@/lib/db/types';
 
 export type ProductFilters = {
   page?: number;
@@ -15,19 +15,12 @@ export type ProductsResponse = {
   total_products: number;
   offset: number;
   limit: number;
-  products: import('@/constants/mock-api').Product[];
+  products: import('@/lib/db/types').Product[];
 };
 
 export type ProductByIdResponse = {
   success: boolean;
   time: string;
   message: string;
-  product: import('@/constants/mock-api').Product;
-};
-
-export type ProductMutationPayload = {
-  name: string;
-  category: string;
-  price: number;
-  description: string;
+  product: import('@/lib/db/types').Product;
 };

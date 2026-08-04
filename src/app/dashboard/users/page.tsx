@@ -3,10 +3,9 @@ import UserListingPage from '@/features/users/components/user-listing';
 import { searchParamsCache } from '@/lib/searchparams';
 import type { SearchParams } from 'nuqs/server';
 import { usersInfoContent } from '@/features/users/info-content';
-import { UserFormSheetTrigger } from '@/features/users/components/user-form-sheet';
 
 export const metadata = {
-  title: 'Dashboard: Users'
+  title: 'Dashboard: User Management'
 };
 
 type PageProps = {
@@ -19,10 +18,9 @@ export default async function UsersPage(props: PageProps) {
 
   return (
     <PageContainer
-      pageTitle='Users'
-      pageDescription='Manage users (React Query + nuqs table pattern.)'
+      pageTitle='User Management'
+      pageDescription='Create, edit, suspend, and delete system accounts. Access types: user, admin, superadmin.'
       infoContent={usersInfoContent}
-      pageHeaderAction={<UserFormSheetTrigger />}
     >
       <UserListingPage />
     </PageContainer>
