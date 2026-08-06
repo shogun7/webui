@@ -102,6 +102,26 @@ export const navGroups: NavGroup[] = [
     ]
   },
   {
+    label: 'Local LLM',
+    items: [
+      {
+        title: 'Chat',
+        url: '/dashboard/localllm',
+        icon: 'sparkles',
+        shortcut: ['a', 'i'],
+        isActive: true,
+        items: []
+      },
+      {
+        title: 'Models',
+        url: '/dashboard/localllm/models',
+        icon: 'download',
+        isActive: false,
+        items: []
+      }
+    ]
+  },
+  {
     label: 'Elements',
     items: [
       {

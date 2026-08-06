@@ -66,10 +66,20 @@ Nav: **Admin Modules → User Management** → `/dashboard/users`
 
 - Shows signed-in D1 user (name, email, access type, status)
 
+### Local LLM (Pocket LLM port)
+
+- Model catalog with Hugging Face download links (Gemma / Qwen / DeepSeek)
+- Multi-session chat, streaming, thinking toggle, instruction presets
+- Voice input, image attach, copy reply
+- Backends: Ollama (OpenAI-compatible), optional WebLLM, demo mode
+- Routes: `/dashboard/localllm`, `/dashboard/localllm/models`
+
+→ [mods/localllm.md](./mods/localllm.md)
+
 ### Command palette (kbar)
 
 - Cmd/Ctrl+K navigation shortcuts from `nav-config`
-- Includes User Management (`u` `u`)
+- Includes User Management (`u` `u`) and Local LLM (`a` `i`)
 
 ### Theming
 
@@ -127,8 +137,9 @@ Configured in `src/config/nav-config.ts`:
 
 1. **Overview** — Dashboard, Workspaces, Product, Kanban, Chat  
 2. **Admin Modules** — User Management (`/dashboard/users`)  
-3. **Elements** — Forms, React Query, Icons  
-4. **Account** — Profile, Notifications, Login (Billing/Teams org-gated)
+3. **Local LLM** — Chat + Models (Pocket LLM catalog)  
+4. **Elements** — Forms, React Query, Icons  
+5. **Account** — Profile, Notifications, Login (Billing/Teams org-gated)
 
 Filtering: `useFilteredNavGroups` / `use-nav.ts` (D1 session roles).  
 → [nav-rbac.md](./nav-rbac.md)

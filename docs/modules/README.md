@@ -7,6 +7,7 @@ Each module maps to a feature folder and optional API surface.
 | Auth | `features/auth` | D1 users + JWT cookie | [auth.md](./auth.md) |
 | Users (host UI) | `features/users` | D1 via **usermgt** | [users.md](./users.md) |
 | **usermgt (exportable)** | `modules/usermgt` | D1 `users` | [../mods/usermgt.md](../mods/usermgt.md) |
+| **localllm (exportable)** | `modules/localllm` + `features/localllm` | Browser + Ollama | [../mods/localllm.md](../mods/localllm.md) |
 | Products | `features/products` | D1 `products` | [products.md](./products.md) |
 | Overview | `features/overview` | Charts (static/demo series) | [overview.md](./overview.md) |
 | Kanban | `features/kanban` | Zustand | [kanban.md](./kanban.md) |

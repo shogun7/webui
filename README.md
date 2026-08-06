@@ -12,6 +12,7 @@ Production admin dashboard for **[va1.io](https://va1.io)** — live at **[webui
 | **Production** | https://webui.va1.io |
 | **Docs** | [docs/README.md](./docs/README.md) |
 | **User management module** | [docs/mods/usermgt.md](./docs/mods/usermgt.md) |
+| **Local LLM (Pocket LLM port)** | [docs/mods/localllm.md](./docs/mods/localllm.md) |
 
 ---
 
@@ -93,6 +94,7 @@ src/
 ├── app/                 # Routes + thin /api wrappers
 ├── features/            # Domain UI (users, products, auth, …)
 ├── modules/usermgt/     # Exportable user management (RBAC, SQL, handlers)
+├── modules/localllm/    # Local LLM catalog + backends (Pocket LLM port)
 ├── lib/                 # D1 client, auth, security, sentry
 ├── config/              # Nav, table, infobar
 ├── components/          # Shared UI + layout
@@ -113,6 +115,7 @@ wrangler.jsonc           # Worker, D1, R2, KV, domain
 |---------|--------|
 | Auth | D1 login, httpOnly session, rate-limited |
 | User management | CRUD, access types, suspend, stats — [usermgt](./docs/mods/usermgt.md) |
+| Local LLM | Pocket LLM model catalog, downloads, chat, Ollama/WebLLM — [localllm](./docs/mods/localllm.md) |
 | Products | D1-backed catalog table + forms |
 | Dashboard | Overview charts, profile, kbar, themes |
 | Security | Middleware, CSP/HSTS, same-origin mutations |

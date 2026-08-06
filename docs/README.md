@@ -27,12 +27,14 @@ This guide describes architecture, modules, data flow, features, and the tech st
 | Observability (Sentry) | [observability.md](./observability.md) |
 | Navigation RBAC | [nav-rbac.md](./nav-rbac.md) |
 | **User management module** | [mods/usermgt.md](./mods/usermgt.md) |
+| **Local LLM module** | [mods/localllm.md](./mods/localllm.md) |
 
 ### Exportable modules
 
 | Module | Document |
 |--------|----------|
 | User management (`usermgt` v1.1) | [mods/usermgt.md](./mods/usermgt.md) |
+| Local LLM (`localllm` v1.0) | [mods/localllm.md](./mods/localllm.md) |
 
 ### Starter / UI guides (template heritage)
 
@@ -92,7 +94,8 @@ docs/
 │   ├── tech-stack.md
 │   └── system-flow.md
 ├── mods/
-│   └── usermgt.md            ← portable user management
+│   ├── usermgt.md            ← portable user management
+│   └── localllm.md           ← Pocket LLM–style local models
 └── modules/
     ├── README.md
     ├── auth.md
